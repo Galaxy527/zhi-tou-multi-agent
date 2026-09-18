@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if report %}分享报告 - {{ report.stock.name }}{% else %}报告不存在{% endif %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: '#010102',
+                        surface1: '#0f1011',
+                        hairline: '#23252a',
+                        ink: '#f7f8f8',
+                        inkMuted: '#d0d6e0',
+                        inkTertiary: '#62666d',
+                        primary: '#5e6ad2',
+                        semanticSuccess: '#27a644',
+                        semanticDanger: '#c9372d',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-canvas text-ink min-h-screen">
+    <header class="border-b border-hairline px-6 py-4 flex items-center justify-between">
+        <a href="/" class="text-sm text-primary hover:underline">← 返回智投多Agent</a>
+        <span class="text-xs text-inkTertiary font-mono">分享 ID: {{ share_id }}</span>
+    </header>
+    <main class="max-w-3xl mx-auto px-6 py-8">
+        {% if not report %}
+        <div class="text-center py-16">
+            <h1 class="text-xl font-semibold mb-2">报告不存在或已过期</h1>
+            <p class="text-sm text-inkTertiary">分享链接有效期为 7 天</p>
+        </div>
+        {% else %}
+        <div class="bg-surface1 border border-hairline rounded-xl p-6 mb-6">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold">{{ report.stock.name }}</h1>
+                    <p class="text-sm text-inkTertiary font-mono mt-1">{{ report.stock.ts_code }}</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl font-black text-primary">{{ report.decision.label }}</div>
+                    <div class="text-sm text-inkMuted">置信度 {{ report.decision.confidence }}%</div>
+                </div>
+            </div>
+            <p class="text-sm text-inkMuted mt-4">¥{{ report.stock.price }} · {{ report.stock.industry }}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            {% for key, label in [('data','量化数据'),('tech','技术面'),('fund','基本面'),('risk','风险控制')] %}
+            {% set agent = report.agents[key] %}
+            <div class="bg-surface1 border border-hairline rounded-lg p-4">
+                <div class="text-xs text-inkTertiary mb-1">{{ label }}</div>
+                <div class="text-sm font-semibold">{{ agent.verdict }}</div>
+                <div class="text-xs text-inkMuted mt-2">{{ agent.summary }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="bg-surface1 border border-hairline rounded-xl p-5">
+            <h2 class="text-sm font-semibold mb-2">投资经理结论</h2>
+            <p class="text-sm text-inkMuted">{{ report.pm.reasons_text or report.pm.reasons|join('，') }}</p>
+            <p class="text-xs text-inkTertiary mt-3">{{ report.pm.risk_warning }}</p>
+        </div>
+        <p class="text-[10px] text-inkTertiary mt-8 text-center">本报告由 AI 生成，仅供参考，不构成投资建议。</p>
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智投多Agent - A股智能投顾系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"DM Sans"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
+                        body: ['"DM Sans"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#010102',
+                        surface1: '#0f1011',
+                        surface2: '#141516',
+                        surface3: '#18191a',
+                        surface4: '#191a1b',
+                        hairline: '#23252a',
+                        hairlineStrong: '#34343a',
+                        hairlineTertiary: '#3e3e44',
+                        ink: '#f7f8f8',
+                        inkMuted: '#d0d6e0',
+                        inkSubtle: '#8a8f98',
+                        inkTertiary: '#62666d',
+                        primary: '#5e6ad2',
+                        primaryHover: '#828fff',
+                        primaryFocus: '#5e69d1',
+                        semanticSuccess: '#27a644',
+                        semanticWarning: '#c9a227',
+                        semanticDanger: '#c9372d',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+            background-color: #010102;
+            color: #f7f8f8;
+        }
+        .font-display {
+            font-family: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #010102;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #34343a;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3e3e44;
+        }
+        
+        /* Progress ring animation */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        /* Card hover lift */
+        .card-lift {
+            transition: all 0.2s ease;
+        }
+        .card-lift:hover {
+            transform: translateY(-2px);
+            border-color: #34343a;
+        }
+        
+        /* Pulse animation for active states */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .pulse-soft {
+            animation: pulse-soft 2s ease-in-out infinite;
+        }
+        
+        /* Status dot pulse */
+        @keyframes status-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(39, 166, 68, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(39, 166, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(39, 166, 68, 0); }
+        }
+        .status-pulse {
+            animation: status-pulse 2s infinite;
+        }
+        
+        /* Fade in animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+        
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #f7f8f8 0%, #d0d6e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Subtle glow for primary elements */
+        .glow-primary {
+            box-shadow: 0 0 20px rgba(94, 106, 210, 0.15);
+        }
+        
+        /* Decision badge glows */
+        .glow-buy {
+            box-shadow: 0 0 30px rgba(39, 166, 68, 0.2);
+        }
+        .glow-hold {
+            box-shadow: 0 0 30px rgba(201, 162, 39, 0.2);
+        }
+        .glow-sell {
+            box-shadow: 0 0 30px rgba(201, 55, 45, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink antialiased">
+
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-50 bg-canvas/80 backdrop-blur-xl border-b border-hairline">
+        <div class="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                </div>
+                <span class="font-display font-semibold text-[15px] tracking-tight text-ink">智投多Agent</span>
+                <span class="text-inkTertiary text-xs font-mono ml-1">v2.1</span>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="flex-1 max-w-md mx-8">
+                <div class="relative group">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-inkTertiary group-focus-within:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <input 
+                        id="search-input"
+                        type="text" 
+                        autocomplete="off"
+                        placeholder="代码/名称，如 000333(看多) 601012(看空) 600519" 
+                        class="w-full h-9 pl-10 pr-4 bg-surface1 border border-hairline rounded-md text-sm text-ink placeholder-inkTertiary focus:outline-none focus:border-primaryFocus/50 focus:ring-2 focus:ring-primaryFocus/20 transition-all font-body"
+                    >
+                    <div id="search-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-50 bg-surface1 border border-hairline rounded-md shadow-xl max-h-56 overflow-y-auto"></div>
+                    <div class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
+                        <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-surface2 border border-hairline rounded text-inkTertiary">⌘K</kbd>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <button id="btn-settings" type="button" class="h-9 px-3.5 rounded-md bg-surface1 border border-hairline text-sm font-medium text-inkMuted hover:text-ink hover:border-hairlineStrong transition-all">
+                    设置
+                </button>
+                <button id="btn-analyze" class="h-9 px-3.5 rounded-md bg-primary text-sm font-medium text-white hover:bg-primaryHover transition-all glow-primary">
+                    开始分析
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-[1400px] mx-auto px-6 py-6">
+        <div class="flex gap-6">
+            
+            <!-- LEFT SIDEBAR: Data Configuration -->
+            <aside class="w-[320px] flex-shrink-0 space-y-4">
+                
+                <!-- Tushare Config -->
+                <div class="bg-surface1 border border-hairline rounded-xl p-5 card-lift">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="w-5 h-5 rounded bg-primary/10 flex items-center justify-center">
+                            <svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                        </div>
+                        <h3 class="font-display font-semibold text-sm text-ink">数据源配置</h3>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-inkSubtle mb-1.5 font-medium">Tushare Token</label>
+                            <div class="relative">
+                                <input 
+                                    type="password" 
+                                    value="ts_xxxxxxxxxxxxxxxxxxxx" 
+                                    class="w-full h-8 px-3 bg-canvas border border-hairline rounded-md text-xs text-ink font-mono focus:outline-none focus:border-primaryFocus/50"
+                                >
+                                <div class="absolute inset-y-0 right-0 pr-2 flex items-center">
+                                    <div class="w-2 h-2 rounded-full bg-semanticSuccess status-pulse"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-inkSubtle">数据接口版本</span>
+                            <span id="data-version" class="text-xs font-mono text-inkMuted">pro_v1.3.2</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-inkSubtle">上次同步</span>
+                            <span id="last-sync" class="text-xs font-mono text-inkMuted">2分钟前</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Core Tables Download Status -->
+                <div class="bg-surface1 border border-hairline rounded-xl p-5 card-lift">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-5 h-5 rounded bg-semanticSuccess/10 flex items-center justify-center">
+                                <svg class="w-3 h-3 text-semanticSuccess" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-display font-semibold text-sm text-ink">核心数据表</h3>
+                        </div>
+                        <span id="tables-ready" class="text-[10px] font-mono px-2 py-0.5 bg-semanticSuccess/10 text-semanticSuccess rounded-full">7/7 就绪</span>
+                    </div>
+
+                    <div id="tables-container" class="space-y-2.5"></div>
+
+                    <div class="mt-4 pt-3 border-t border-hairline">
+                        <button id="btn-sync" class="w-full h-8 rounded-md bg-surface2 border border-hairline text-xs font-medium text-inkMuted hover:text-ink hover:border-hairlineStrong transition-all flex items-center justify-center gap-2">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            刷新全部数据
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Data Flow Diagram -->
+                <div class="bg-surface1 border border-hairline rounded-xl p-5 card-lift">
+                    <h3 class="font-display font-semibold text-sm text-ink mb-4">数据流向</h3>
+                    <div class="space-y-0">
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-surface2 border border-hairline flex items-center justify-center flex-shrink-0">
+                                <span class="text-[10px] font-mono text-inkSubtle">1</span>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-medium text-inkMuted">Tushare 数据</div>
+                            </div>
+                        </div>
+                        <div class="w-px h-4 bg-hairline ml-3.5"></div>
+                        
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-surface2 border border-hairline flex items-center justify-center flex-shrink-0">
+                                <span class="text-[10px] font-mono text-inkSubtle">2</span>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-medium text-inkMuted">本地计算指标</div>
+                            </div>
+                        </div>
+                        <div class="w-px h-4 bg-hairline ml-3.5"></div>
+                        
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[10px] font-mono text-primary">3</span>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-medium text-ink">INPUT_DATA</div>
+                            </div>
+                        </div>
+                        <div class="w-px h-4 bg-hairline ml-3.5"></div>
+                        
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-surface2 border border-hairline flex items-center justify-center flex-shrink-0">
+                                <span class="text-[10px] font-mono text-inkSubtle">4</span>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-medium text-inkMuted">4个Agent并行分析</div>
+                            </div>
+                        </div>
+                        <div class="w-px h-4 bg-hairline ml-3.5"></div>
+                        
+                        <div class="flex items-center gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[10px] font-mono text-primary">5</span>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-medium text-ink">PM_AGENT 决策</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT: Analysis Results -->
+            <div class="flex-1 space-y-4">
+                
+                <!-- Stock Header -->
+                <div class="bg-surface1 border border-hairline rounded-xl p-5 flex items-center justify-between card-lift animate-fade-in">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-surface2 border border-hairline flex items-center justify-center">
+                            <span id="stock-avatar" class="text-lg font-bold text-ink font-display">茅</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-3">
+                                <h1 id="stock-name" class="font-display font-bold text-xl text-ink tracking-tight">贵州茅台</h1>
+                                <span id="stock-code" class="font-mono text-sm text-inkSubtle bg-surface2 px-2 py-0.5 rounded-md">600519.SH</span>
+                                <span id="stock-demo-label" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full"></span>
+                            </div>
+                            <div class="flex items-center gap-4 mt-1">
+                                <span id="stock-price" class="text-2xl font-bold text-ink font-display">¥1,688.00</span>
+                                <span id="stock-pct" class="text-sm font-medium text-semanticSuccess flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                                    </svg>
+                                    +2.35%
+                                </span>
+                                <span id="stock-time" class="text-xs text-inkTertiary">2024-01-15 15:00:00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="stock-industry" class="text-xs text-inkSubtle">白酒行业</span>
+                        <span class="w-1 h-1 rounded-full bg-inkTertiary"></span>
+                        <span id="stock-mcap" class="text-xs text-inkSubtle">市值 2.12万亿</span>
+                    </div>
+                </div>
+
+                <!-- Decision & Confidence -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Final Decision -->
+                    <div class="bg-surface1 border border-hairline rounded-xl p-6 card-lift animate-fade-in delay-100">
+                        <div class="text-xs font-medium text-inkSubtle uppercase tracking-wider mb-4">最终决策</div>
+                        <div class="flex items-center justify-center">
+                            <div class="relative">
+                                <div id="decision-box" class="w-32 h-32 rounded-2xl bg-semanticSuccess/10 border-2 border-semanticSuccess/40 flex items-center justify-center glow-buy">
+                                    <span id="decision-badge" class="text-5xl font-black text-semanticSuccess font-display tracking-tighter">买</span>
+                                </div>
+                                <div class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-semanticSuccess flex items-center justify-center status-pulse">
+                                    <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4">
+                            <div class="text-xs text-inkSubtle">PM_AGENT 综合判断</div>
+                        </div>
+                    </div>
+
+                    <!-- Confidence Ring -->
+                    <div class="bg-surface1 border border-hairline rounded-xl p-6 card-lift animate-fade-in delay-100">
+                        <div class="text-xs font-medium text-inkSubtle uppercase tracking-wider mb-4">置信度</div>
+                        <div class="flex items-center justify-center">
+                            <div class="relative w-32 h-32">
+                                <svg class="w-32 h-32 transform -rotate-90">
+                                    <circle cx="64" cy="64" r="56" fill="none" stroke="#18191a" stroke-width="8"/>
+                                    <circle 
+                                        id="confidence-ring"
+                                        cx="64" 
+                                        cy="64" 
+                                        r="56" 
+                                        fill="none" 
+                                        stroke="#27a644" 
+                                        stroke-width="8" 
+                                        stroke-linecap="round"
+                                        stroke-dasharray="351.86"
+                                        stroke-dashoffset="52.78"
+                                        class="progress-ring-circle"
+                                    />
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span id="confidence-value" class="text-3xl font-black text-ink font-display">85</span>
+                                    <span class="text-xs text-inkSubtle">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4">
+                            <div id="confidence-subtitle" class="text-xs text-inkSubtle">4位专家意见高度一致</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Agent Cards -->
+                <div class="grid grid-cols-4 gap-3 animate-fade-in delay-200">
+                    
+                    <!-- Technical Agent -->
+                    <div data-agent-card="tech" class="bg-surface1 border border-hairline rounded-xl p-4 card-lift">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                                <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold text-ink">技术面</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <svg class="w-4 h-4 text-semanticSuccess" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span data-field="verdict" class="text-sm font-bold text-semanticSuccess">看涨</span>
+                        </div>
+                        <p data-field="summary" class="text-[11px] text-inkMuted leading-relaxed">价格突破前期高点，成交量放大</p>
+                    </div>
+
+                    <!-- Fundamental Agent -->
+                    <div data-agent-card="fund" class="bg-surface1 border border-hairline rounded-xl p-4 card-lift">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                                <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold text-ink">基本面</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <svg class="w-4 h-4 text-semanticSuccess" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span data-field="verdict" class="text-sm font-bold text-semanticSuccess">看好</span>
+                        </div>
+                        <p data-field="summary" class="text-[11px] text-inkMuted leading-relaxed">净利润连续增长，现金流健康</p>
+                    </div>
+
+                    <!-- Risk Control Agent -->
+                    <div data-agent-card="risk" class="bg-surface1 border border-hairline rounded-xl p-4 card-lift">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                                <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold text-ink">风险控制</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <svg class="w-4 h-4 text-semanticWarning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                            </svg>
+                            <span data-field="verdict" class="text-sm font-bold text-semanticWarning">注意</span>
+                        </div>
+                        <p data-field="summary" class="text-[11px] text-inkMuted leading-relaxed">估值处于历史中高位区间</p>
+                    </div>
+
+                    <!-- Quantitative Data Agent -->
+                    <div data-agent-card="data" class="bg-surface1 border border-hairline rounded-xl p-4 card-lift">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                                <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold text-ink">量化数据</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <svg class="w-4 h-4 text-semanticSuccess" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span data-field="verdict" class="text-sm font-bold text-semanticSuccess">积极</span>
+                        </div>
+                        <p data-field="summary" class="text-[11px] text-inkMuted leading-relaxed">北向资金持续流入，机构看好</p>
+                    </div>
+                </div>
+
+                <!-- PM Agent Final Decision -->
+                <div class="bg-surface1 border border-hairline rounded-xl p-6 card-lift animate-fade-in delay-300">
+                    <div class="flex items-center gap-2 mb-5">
+                        <div class="w-6 h-6 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                            </svg>
+                        </div>
+                        <h3 class="font-display font-semibold text-sm text-ink">PM_AGENT 综合决策</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 bg-primary/10 text-primary rounded-full">最终</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Final Reason -->
+                        <div class="bg-surface2 border border-hairline rounded-lg p-4">
+                            <div class="text-[10px] font-medium text-inkSubtle uppercase tracking-wider mb-2">核心理由</div>
+                            <p id="pm-reasons" class="text-sm text-ink leading-relaxed">业绩稳健增长，机构资金持续加仓，短期趋势向好</p>
+                        </div>
+
+                        <!-- Risk Warning -->
+                        <div class="bg-semanticDanger/5 border border-semanticDanger/20 rounded-lg p-4">
+                            <div class="flex items-center gap-1.5 mb-2">
+                                <svg class="w-3.5 h-3.5 text-semanticDanger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                                <span class="text-[10px] font-medium text-semanticDanger uppercase tracking-wider">风险提示</span>
+                            </div>
+                            <p id="pm-risk" class="text-sm text-inkMuted leading-relaxed">当前价格不低，建议分批买入，单只股票仓位不超过总资金20%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-end gap-3 animate-fade-in delay-400">
+                    <button id="btn-share" class="h-9 px-4 rounded-md bg-surface1 border border-hairline text-sm font-medium text-inkMuted hover:text-ink hover:border-hairlineStrong transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                        </svg>
+                        分享报告
+                    </button>
+                    <button id="btn-export" class="h-9 px-4 rounded-md bg-surface1 border border-hairline text-sm font-medium text-inkMuted hover:text-ink hover:border-hairlineStrong transition-all flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        导出PDF
+                    </button>
+                    <button id="btn-reanalyze" class="h-9 px-5 rounded-md bg-primary text-sm font-medium text-white hover:bg-primaryHover transition-all glow-primary flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        重新分析
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 border-t border-hairline">
+        <div class="max-w-[1400px] mx-auto px-6 py-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-5 h-5 rounded bg-primary/10 flex items-center justify-center">
+                        <svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                    </div>
+                    <span class="text-xs text-inkTertiary">智投多Agent · 数据仅供参考，不构成投资建议</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-xs text-inkTertiary">数据源自 Tushare Pro</span>
+                    <span class="w-1 h-1 rounded-full bg-inkTertiary"></span>
+                    <span class="text-xs text-inkTertiary">AI 模型 v2.1</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-lg text-sm text-white bg-semanticDanger/90 opacity-0 transition-opacity"></div>
+    <div id="loading-overlay" class="hidden fixed inset-0 z-40 bg-canvas/60 backdrop-blur-sm flex items-center justify-center">
+        <div class="w-full max-w-md px-6 py-5 bg-surface1 border border-hairline rounded-xl">
+            <div id="analyze-stage" class="text-sm text-ink font-medium mb-3 pulse-soft">AI 分析中，请稍候…</div>
+            <div class="w-full h-1.5 bg-surface3 rounded-full overflow-hidden mb-4">
+                <div id="analyze-progress-bar" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-5 gap-2 text-center text-[10px]">
+                <div class="analyze-step" data-step="data"><span class="block w-2 h-2 rounded-full bg-surface3 mx-auto mb-1"></span>量化</div>
+                <div class="analyze-step" data-step="tech"><span class="block w-2 h-2 rounded-full bg-surface3 mx-auto mb-1"></span>技术</div>
+                <div class="analyze-step" data-step="fund"><span class="block w-2 h-2 rounded-full bg-surface3 mx-auto mb-1"></span>基本面</div>
+                <div class="analyze-step" data-step="risk"><span class="block w-2 h-2 rounded-full bg-surface3 mx-auto mb-1"></span>风险</div>
+                <div class="analyze-step" data-step="pm"><span class="block w-2 h-2 rounded-full bg-surface3 mx-auto mb-1"></span>PM</div>
+            </div>
+        </div>
+    </div>
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-canvas/70 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-surface1 border border-hairline rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-ink">系统设置</h3>
+                <button id="btn-settings-close" type="button" class="text-inkTertiary hover:text-ink text-lg leading-none">&times;</button>
+            </div>
+            <div id="settings-body" class="text-xs text-inkMuted space-y-2">加载中…</div>
+        </div>
+    </div>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
